@@ -2,7 +2,6 @@
 /install
 /log
 .vscode
-.clang-format
 
 # gitignore file for a SolidWorks project
 

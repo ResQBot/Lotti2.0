@@ -216,8 +216,7 @@ hardware_interface::return_type DriveInterface::read(
 hardware_interface::return_type DriveInterface::write(
   const rclcpp::Time& /*time*/, const rclcpp::Duration& /*period*/) {
     // if use_hardware is set to 1 -> use real hardware
-    if (use_hardware_ == 1) {
-        // convert rpm to eRPM
+    if (use_hardware_ == 1) {  // convert rpm to eRPM
         motorCommands_[0].speed = static_cast<int32_t>(get_command(info_.joints[0].name + "/velocity") * gear_ratio_ * e_conv_ * max_vel_);
         motorCommands_[1].speed = static_cast<int32_t>(get_command(info_.joints[1].name + "/velocity") * gear_ratio_ * e_conv_ * max_vel_ * (-1));
         // send command to motor via can interface

@@ -85,18 +85,22 @@ controller_interface::CallbackReturn FlipperController::on_configure(const rclcp
     // define callbacks for subscribers
     auto fr_callback = [this](std_msgs::msg::Float32 fr_flipper_msg_) -> void {
         flipperCMD[0] = fr_flipper_msg_.data;
+        lastTeleopMsg = std::chrono::system_clock::now();
     };
 
     auto fl_callback = [this](std_msgs::msg::Float32 fl_flipper_msg_) -> void {
         flipperCMD[1] = fl_flipper_msg_.data;
+        lastTeleopMsg = std::chrono::system_clock::now();
     };
 
     auto rr_callback = [this](std_msgs::msg::Float32 rr_flipper_msg_) -> void {
         flipperCMD[2] = rr_flipper_msg_.data;
+        lastTeleopMsg = std::chrono::system_clock::now();
     };
 
     auto rl_callback = [this](std_msgs::msg::Float32 rl_flipper_msg_) -> void {
         flipperCMD[3] = rl_flipper_msg_.data;
+        lastTeleopMsg = std::chrono::system_clock::now();
     };
 
     // configure subscribers to listen to command topics from teleop node
@@ -151,14 +155,26 @@ controller_interface::CallbackReturn FlipperController::on_activate(const rclcpp
 
 controller_interface::return_type FlipperController::update(
   const rclcpp::Time & /*time*/, const rclcpp::Duration &period) {
-    for (std::size_t i = 0; i < joint_names_.size(); i++) {
-        velocityCMD[i] = maxSpeed * flipperCMD[i];
-        if (velocityCMD[i] != 0.0) {
-            posOld[i] = joint_position_state_interface_[i].get().get_optional().value();
+    // check how much time has passed since last Teleop message was received
+    timeSinceLastTeleopMsg = std::chrono::system_clock::now() - lastTeleopMsg;
+    // if last Teleop message is too old, don't move
+    if (timeSinceLastTeleopMsg.count() < teleopTimeout) {
+        for (std::size_t i = 0; i < joint_names_.size(); i++) {
+            velocityCMD[i] = maxSpeed * flipperCMD[i];
+            if (velocityCMD[i] != 0.0) {
+                posOld[i] = joint_position_state_interface_[i].get().get_optional().value();
+            }
+            positionCMD[i] = posOld[i] + velocityCMD[i] * period.seconds();
+            (void)joint_position_command_interface_[i].get().set_value(positionCMD[i]);
+            (void)joint_velocity_command_interface_[i].get().set_value(velocityCMD[i]);
         }
-        positionCMD[i] = posOld[i] + velocityCMD[i] * period.seconds();
-        (void)joint_position_command_interface_[i].get().set_value(positionCMD[i]);
-        (void)joint_velocity_command_interface_[i].get().set_value(velocityCMD[i]);
+    }
+    else {
+        for (std::size_t i = 0; i < joint_names_.size(); i++) {
+            posOld[i] = joint_position_state_interface_[i].get().get_optional().value();
+            (void)joint_position_command_interface_[i].get().set_value(posOld[i]);
+            (void)joint_velocity_command_interface_[i].get().set_value(0.0);
+        }
     }
 
     return controller_interface::return_type::OK;

@@ -1,0 +1,34 @@
+# Based on the "Google" style with overrides for same-line braces
+BasedOnStyle: Google
+ 
+BreakBeforeBraces: Custom
+# Braceing rules
+BraceWrapping:
+  AfterClass:      false  # No new line after class declaration
+  AfterControlStatement: false  # No new line after if/for/while
+  AfterEnum:       false  # No new line after enum
+  AfterFunction:   false  # No new line after function
+  AfterNamespace:  false  # No new line after namespace
+  AfterStruct:     false  # No new line after struct
+  AfterUnion:      false  # No new line after union
+  IndentBraces:    false  # Do not indent braces themselves
+  BeforeElse:      true
+
+
+IndentWidth: 4
+ContinuationIndentWidth: 2
+TabWidth: 4
+AccessModifierOffset: -2
+ColumnLimit: 0
+EmptyLineAfterAccessModifier: Leave
+EmptyLineBeforeAccessModifier: Leave
+MaxEmptyLinesToKeep: 2
+AllowShortFunctionsOnASingleLine: Empty
+AlignAfterOpenBracket: false
+
+AlignConsecutiveAssignments:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+
+IncludeBlocks: Preserve

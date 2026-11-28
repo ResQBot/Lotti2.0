@@ -131,18 +131,13 @@ hardware_interface::return_type ArmInterface::read(
             RCLCPP_ERROR(rclcpp::get_logger("ArmInterface"), "Motors not connected");
             return hardware_interface::return_type::ERROR;
         }
-        for (uint8_t i = 0; i < 6; i++) {
+        for (uint8_t i = 0; i < 5; i++) {
             // get motor position in motor steps and convert to radiant
             arm_pos_[i] = (static_cast<double>(arm_comms_.readPos(i)) * 2 * M_PI) / (motor_resolution_ * gear_ratio_);
             // set state interface to current value
             set_state(info_.joints[i].name + "/velocity", get_command(info_.joints[i].name + "/velocity"));
+            set_state(info_.joints[i].name + "/position", -arm_pos_[i]);
         }
-        set_state(info_.joints[0].name + "/position", -arm_pos_[0]);
-        set_state(info_.joints[1].name + "/position", -arm_pos_[1]);
-        set_state(info_.joints[2].name + "/position", -arm_pos_[2]);
-        set_state(info_.joints[3].name + "/position", arm_pos_[3]);
-        set_state(info_.joints[4].name + "/position", -arm_pos_[4]);
-        set_state(info_.joints[5].name + "/position", -arm_pos_[5]);
     }
     // if use_hardware is set to 0 -> pretend all commands are executed instantly
     else {
@@ -159,7 +154,7 @@ hardware_interface::return_type ArmInterface::write(
   const rclcpp::Time& /*time*/, const rclcpp::Duration& /*period*/) {
     // only perform write if use_hardware is set to 1
     if (use_hardware_ == 1) {
-        for (size_t i = 0; i < 6; i++) {
+        for (size_t i = 0; i < 5; i++) {
             // set direction command bit
             if (get_command(info_.joints[i].name + "/velocity") < 0) {
                 arm_direction_[i] = 0b10000000;

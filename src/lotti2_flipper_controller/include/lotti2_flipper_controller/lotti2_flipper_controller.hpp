@@ -54,6 +54,10 @@ class FlipperController : public controller_interface::ControllerInterface {
     std::vector<std::string> command_interface_types_;
     std::vector<std::string> state_interface_types_;
 
+    // for safety
+    int teleopTimeout = 500;
+    std::chrono::duration<double, std::milli> timeSinceLastTeleopMsg;
+    std::chrono::system_clock::time_point lastTeleopMsg;
     // for motor commands
     double maxSpeed = 3.1416;  // max motor speed [Rad/s] = max flipper speed * belt ratio
     float flipperCMD[4];

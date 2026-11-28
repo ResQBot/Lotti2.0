@@ -9,7 +9,7 @@ from geometry_msgs.msg import TwistStamped, PoseStamped
 from control_msgs.msg import JointJog
 from std_msgs.msg import Float32
 from threading import Lock
-from std_srvs.srv import Trigger
+#from std_srvs.srv import Trigger
 
 
 # Global Defines --------------------------------------------------------------
@@ -100,6 +100,7 @@ class TeleOp(Node):
 
         # safety stuff
         self.__first_joy_msg_received = bool(False)
+        self.__last_joy_msg = 0.0
         self.__joy_enabled = bool(False)
         self.__joy_enabled_old = bool(False)
         self.__button_opt_right_pressed = bool(False)
@@ -173,13 +174,20 @@ class TeleOp(Node):
 
     def __readParams(self):
         # declare parameters
-        self.declare_parameter('Publish_rate', 20)              #[Hz]
+        self.declare_parameter('Publish_rate', 20)  #[Hz]
+        self.declare_parameter('joy_timeout', 500000000)  #[sec]
 
         # read parameters
         self.__Publish_rate = rclpy.parameter.Parameter(
             'Publish_rate',
             rclpy.Parameter.Type.DOUBLE,
             20.0
+        ) 
+
+        self.__joy_timeout = rclpy.parameter.Parameter(
+            'joy_timeout',
+            rclpy.Parameter.Type.INTEGER,
+            500000000
         ) 
 
 
@@ -383,13 +391,13 @@ class TeleOp(Node):
             self.__arm_msg.twist.angular.z = self.__right_stick_x     
             self.__arm_msg.twist.angular.y = - self.__right_stick_y
             self.__arm_msg.twist.angular.x = self.__d_pad_x
-            
+
             # construct joint message
             joint1 = float(self.__button_lb - self.__button_rb)
             joint2 = float(self.__button_x - self.__button_a)
             joint3 = float(self.__button_y - self.__button_b)
             #gripper = float(self.__right_stick_press - self.__left_stick_press)
-            
+
             self.__gripper_msg.velocities = [joint1, joint2, joint3, -self.__right_stick_x, self.__right_stick_y, tilt]
 
         else:
@@ -412,16 +420,21 @@ class TeleOp(Node):
             self.__arm_publisher.publish(self.__arm_msg)
             self.__gripper_publisher.publish(self.__gripper_msg)
             self.__pose_publisher.publish(self.__pose_msg)
-        
+
+
 
 
     def __timerCallback(self):
-        self.__checkCMDOutputEnable()
-        self.__checkArmMode()
-        self.__checkDir()
-        self.__calcAndSendFlippers()
-        self.__calcAndSendChains()
-        self.__calc_and_send_arm()
+        if (time.time_ns - self.__last_joy_msg  < self.__joy_timeout):
+            self.__checkCMDOutputEnable()
+            self.__checkArmMode()
+            self.__checkDir()
+            self.__calcAndSendFlippers()
+            self.__calcAndSendChains()
+            self.__calc_and_send_arm()
+
+        else:
+            self.get_logger().info("Joy message timeout")
 
 
 
@@ -508,7 +521,8 @@ class TeleOp(Node):
         # Check if there was a joy msgs since the node was started
         if (self.__first_joy_msg_received == False):
             self.__first_joy_msg_received = True
-        
+
+        self.__last_joy_msg = time.time_ns
 
 
     def __createSubscribers(self):
